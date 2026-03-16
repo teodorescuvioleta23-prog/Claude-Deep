@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Chatbot - Query Flow Diagram</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #a78bfa;
+            margin-bottom: 8px;
+        }
+        p.subtitle {
+            color: #888;
+            margin-top: 0;
+            margin-bottom: 32px;
+        }
+        .mermaid {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 1100px;
+            width: 100%;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body>
+    <h1>RAG Chatbot Query Flow</h1>
+    <p class="subtitle">End-to-end trace from user input to displayed response</p>
+
+    <div class="mermaid">
+flowchart TD
+    subgraph FE["Frontend (script.js)"]
+        A["User types query & clicks Send"]
+        B["fetch POST /api/query\n{query, session_id}"]
+        Z["Parse JSON response\nRender markdown + sources"]
+    end
+
+    subgraph API["FastAPI Endpoint (app.py)"]
+        C{"session_id\nprovided?"}
+        C1["SessionManager\ncreate_session()"]
+        D["RAGSystem.query()"]
+        E["Return QueryResponse\n{answer, sources, session_id}"]
+    end
+
+    subgraph RAG["RAG Pipeline (rag_system.py)"]
+        F["Get conversation history\nfrom SessionManager"]
+        G["AIGenerator\ngenerate_response()"]
+        H["Store exchange\nin SessionManager"]
+    end
+
+    subgraph AI["AI Generator (ai_generator.py)"]
+        I["1st Claude API Call\nwith tools + history"]
+        J{"stop_reason\n== tool_use?"}
+        K["Return direct answer"]
+        L["Extract tool call params"]
+        M["2nd Claude API Call\nwith search results"]
+    end
+
+    subgraph TOOLS["Tool Execution"]
+        N["ToolManager\nexecute_tool()"]
+        O["CourseSearchTool\nexecute()"]
+    end
+
+    subgraph VS["Vector Store (vector_store.py)"]
+        P["Resolve course name\n(semantic match)"]
+        Q["ChromaDB query\nall-MiniLM-L6-v2 embeddings"]
+        R["Return top 5 results\nwith metadata"]
+    end
+
+    A --> B
+    B --> C
+    C -- No --> C1 --> D
+    C -- Yes --> D
+    D --> F
+    F --> G
+    G --> I
+    I --> J
+    J -- No --> K
+    J -- Yes --> L
+    L --> N
+    N --> O
+    O --> P
+    P --> Q
+    Q --> R
+    R --> M
+    K --> H
+    M --> H
+    H --> E
+    E --> Z
+
+    style FE fill:#1e3a5f,stroke:#4a9eff,color:#e0e0e0
+    style API fill:#2d1b4e,stroke:#a78bfa,color:#e0e0e0
+    style RAG fill:#1b3d2e,stroke:#4ade80,color:#e0e0e0
+    style AI fill:#3d2e1b,stroke:#f59e0b,color:#e0e0e0
+    style TOOLS fill:#3d1b2e,stroke:#f472b6,color:#e0e0e0
+    style VS fill:#1b2e3d,stroke:#38bdf8,color:#e0e0e0
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>
