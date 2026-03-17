@@ -1,8 +1,9 @@
 import pytest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from dataclasses import dataclass
 from vector_store import SearchResults
 from search_tools import CourseSearchTool, ToolManager
+from rag_system import RAGSystem
 
 
 @dataclass
@@ -93,3 +94,26 @@ def tool_manager_with_search(course_search_tool):
     tm = ToolManager()
     tm.register_tool(course_search_tool)
     return tm
+
+
+# ---------------------------------------------------------------------------
+# Shared RAG system fixture (all internals mocked)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def mock_rag_system():
+    """RAGSystem with every internal component mocked out."""
+    with patch("rag_system.DocumentProcessor"), \
+         patch("rag_system.VectorStore"), \
+         patch("rag_system.AIGenerator"), \
+         patch("rag_system.SessionManager"), \
+         patch("rag_system.ToolManager"), \
+         patch("rag_system.CourseSearchTool"):
+
+        cfg = MockConfig()
+        rag = RAGSystem(cfg)
+        # Sensible defaults — tests can override
+        rag.ai_generator.generate_response.return_value = "default answer"
+        rag.tool_manager.get_last_sources.return_value = []
+        rag.tool_manager.get_tool_definitions.return_value = []
+        yield rag
