@@ -8,12 +8,14 @@ from rag_system import RAGSystem
 @pytest.fixture
 def rag_components():
     """Create a RAGSystem with all internal components mocked."""
-    with patch("rag_system.DocumentProcessor"), \
-         patch("rag_system.VectorStore"), \
-         patch("rag_system.AIGenerator") as MockAI, \
-         patch("rag_system.SessionManager") as MockSession, \
-         patch("rag_system.ToolManager") as MockToolMgr, \
-         patch("rag_system.CourseSearchTool"):
+    with (
+        patch("rag_system.DocumentProcessor"),
+        patch("rag_system.VectorStore"),
+        patch("rag_system.AIGenerator") as MockAI,
+        patch("rag_system.SessionManager") as MockSession,
+        patch("rag_system.ToolManager") as MockToolMgr,
+        patch("rag_system.CourseSearchTool"),
+    ):
 
         mock_config = MagicMock()
         mock_config.CHUNK_SIZE = 800
@@ -36,7 +38,9 @@ class TestQueryOrchestration:
         rag = rag_components
         rag.ai_generator.generate_response.return_value = "The answer"
         rag.tool_manager.get_last_sources.return_value = []
-        rag.tool_manager.get_tool_definitions.return_value = [{"name": "search_course_content"}]
+        rag.tool_manager.get_tool_definitions.return_value = [
+            {"name": "search_course_content"}
+        ]
 
         response, sources = rag.query("What is ML?")
 
@@ -75,11 +79,15 @@ class TestQueryOrchestration:
         rag = rag_components
         rag.ai_generator.generate_response.return_value = "answer"
         rag.tool_manager.get_last_sources.return_value = []
-        rag.session_manager.get_conversation_history.return_value = "User: Hi\nAssistant: Hello"
+        rag.session_manager.get_conversation_history.return_value = (
+            "User: Hi\nAssistant: Hello"
+        )
 
         rag.query("Follow-up question", session_id="session_1")
 
-        rag.session_manager.get_conversation_history.assert_called_once_with("session_1")
+        rag.session_manager.get_conversation_history.assert_called_once_with(
+            "session_1"
+        )
         call_kwargs = rag.ai_generator.generate_response.call_args[1]
         assert call_kwargs["conversation_history"] == "User: Hi\nAssistant: Hello"
 
@@ -126,7 +134,11 @@ class TestFullFlowIntegration:
         # Simulate: AI calls tool → tool returns results → AI gives final answer
         rag.ai_generator.generate_response.return_value = "ML is a field of AI that..."
         rag.tool_manager.get_tool_definitions.return_value = [
-            {"name": "search_course_content", "description": "Search", "input_schema": {}}
+            {
+                "name": "search_course_content",
+                "description": "Search",
+                "input_schema": {},
+            }
         ]
         rag.tool_manager.get_last_sources.return_value = [
             {"text": "Intro to ML - Lesson 1", "link": "https://example.com/1"},

@@ -14,7 +14,9 @@ def ai_generator():
 
 class TestDirectTextResponse:
 
-    def test_direct_text_response_no_tools(self, ai_generator, mock_anthropic_text_response):
+    def test_direct_text_response_no_tools(
+        self, ai_generator, mock_anthropic_text_response
+    ):
         """Basic Claude API interaction works?"""
         gen, mock_client = ai_generator
         mock_client.messages.create.return_value = mock_anthropic_text_response
@@ -31,7 +33,9 @@ class TestDirectTextResponse:
         gen, mock_client = ai_generator
         mock_client.messages.create.return_value = mock_anthropic_text_response
 
-        tools = [{"name": "search_course_content", "description": "test", "input_schema": {}}]
+        tools = [
+            {"name": "search_course_content", "description": "test", "input_schema": {}}
+        ]
         result = gen.generate_response(query="What is 2+2?", tools=tools)
 
         assert result == "Here is the answer"
@@ -39,18 +43,24 @@ class TestDirectTextResponse:
         call_kwargs = mock_client.messages.create.call_args[1]
         assert "tools" in call_kwargs
 
-    def test_conversation_history_included(self, ai_generator, mock_anthropic_text_response):
+    def test_conversation_history_included(
+        self, ai_generator, mock_anthropic_text_response
+    ):
         """History appended to system prompt?"""
         gen, mock_client = ai_generator
         mock_client.messages.create.return_value = mock_anthropic_text_response
 
-        gen.generate_response(query="Follow-up", conversation_history="User: Hi\nAssistant: Hello")
+        gen.generate_response(
+            query="Follow-up", conversation_history="User: Hi\nAssistant: Hello"
+        )
 
         call_kwargs = mock_client.messages.create.call_args[1]
         assert "Previous conversation:" in call_kwargs["system"]
         assert "User: Hi" in call_kwargs["system"]
 
-    def test_conversation_history_none(self, ai_generator, mock_anthropic_text_response):
+    def test_conversation_history_none(
+        self, ai_generator, mock_anthropic_text_response
+    ):
         """No history → base prompt only?"""
         gen, mock_client = ai_generator
         mock_client.messages.create.return_value = mock_anthropic_text_response
@@ -64,7 +74,10 @@ class TestDirectTextResponse:
 class TestToolExecution:
 
     def test_tool_use_triggers_execution(
-        self, ai_generator, mock_anthropic_tool_use_response, mock_anthropic_text_response
+        self,
+        ai_generator,
+        mock_anthropic_tool_use_response,
+        mock_anthropic_text_response,
     ):
         """Two-turn tool pattern works end-to-end?"""
         gen, mock_client = ai_generator
@@ -77,7 +90,9 @@ class TestToolExecution:
         mock_tool_manager = MagicMock()
         mock_tool_manager.execute_tool.return_value = "Search results here"
 
-        tools = [{"name": "search_course_content", "description": "test", "input_schema": {}}]
+        tools = [
+            {"name": "search_course_content", "description": "test", "input_schema": {}}
+        ]
         result = gen.generate_response(
             query="What is ML?", tools=tools, tool_manager=mock_tool_manager
         )
@@ -92,7 +107,10 @@ class TestToolExecution:
         assert mock_client.messages.create.call_count == 2
 
     def test_tool_results_format_correct(
-        self, ai_generator, mock_anthropic_tool_use_response, mock_anthropic_text_response
+        self,
+        ai_generator,
+        mock_anthropic_tool_use_response,
+        mock_anthropic_text_response,
     ):
         """Tool results formatted correctly for Anthropic API?"""
         gen, mock_client = ai_generator
@@ -104,7 +122,9 @@ class TestToolExecution:
         mock_tool_manager = MagicMock()
         mock_tool_manager.execute_tool.return_value = "result text"
 
-        tools = [{"name": "search_course_content", "description": "test", "input_schema": {}}]
+        tools = [
+            {"name": "search_course_content", "description": "test", "input_schema": {}}
+        ]
         gen.generate_response(query="q", tools=tools, tool_manager=mock_tool_manager)
 
         # Inspect the second call's messages
@@ -124,7 +144,10 @@ class TestToolExecution:
         assert tool_result_msg["content"][0]["content"] == "result text"
 
     def test_second_call_has_no_tools(
-        self, ai_generator, mock_anthropic_tool_use_response, mock_anthropic_text_response
+        self,
+        ai_generator,
+        mock_anthropic_tool_use_response,
+        mock_anthropic_text_response,
     ):
         """Follow-up call excludes tools?"""
         gen, mock_client = ai_generator
@@ -136,7 +159,9 @@ class TestToolExecution:
         mock_tool_manager = MagicMock()
         mock_tool_manager.execute_tool.return_value = "results"
 
-        tools = [{"name": "search_course_content", "description": "test", "input_schema": {}}]
+        tools = [
+            {"name": "search_course_content", "description": "test", "input_schema": {}}
+        ]
         gen.generate_response(query="q", tools=tools, tool_manager=mock_tool_manager)
 
         second_call_kwargs = mock_client.messages.create.call_args_list[1][1]
@@ -163,6 +188,10 @@ class TestErrorHandling:
         mock_tool_manager = MagicMock()
         mock_tool_manager.execute_tool.side_effect = RuntimeError("Tool crashed")
 
-        tools = [{"name": "search_course_content", "description": "test", "input_schema": {}}]
+        tools = [
+            {"name": "search_course_content", "description": "test", "input_schema": {}}
+        ]
         with pytest.raises(RuntimeError, match="Tool crashed"):
-            gen.generate_response(query="q", tools=tools, tool_manager=mock_tool_manager)
+            gen.generate_response(
+                query="q", tools=tools, tool_manager=mock_tool_manager
+            )
