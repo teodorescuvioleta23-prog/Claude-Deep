@@ -23,12 +23,22 @@ cd backend && uv run uvicorn app:app --reload --port 8000
 - **API docs (Swagger):** http://localhost:8000/docs
 - **Requires:** Python 3.13+, uv, `.env` file with `ANTHROPIC_API_KEY` in project root
 
-No test suite or linter is configured.
+### Quality Checks
+
+```bash
+./quality.sh          # Run all checks (formatting + tests)
+./quality.sh format   # Auto-format code with black
+./quality.sh check    # Check formatting without modifying files
+./quality.sh test     # Run tests only
+```
+
+- **Formatter:** black (line-length 88, target Python 3.13)
 
 ## Development Rules
 
 - **Always use `uv`** for dependency management and running Python. Use `uv sync` to install, `uv run` to execute. Never use `pip` or bare `python` directly.
 - **Keep CLAUDE.md in sync:** Update this file whenever significant changes are made to the project (new endpoints, architecture changes, new patterns, config changes, etc.).
+- **Format with black:** All Python code must pass `black --check`. Run `./quality.sh format` before committing.
 
 ## Architecture
 

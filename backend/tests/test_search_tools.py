@@ -18,35 +18,45 @@ class TestCourseSearchToolExecute:
         assert "Machine learning is a subset" in result
         assert "[Intro to ML - Lesson 1]" in result
 
-    def test_execute_search_with_error(self, course_search_tool, mock_vector_store, error_search_results):
+    def test_execute_search_with_error(
+        self, course_search_tool, mock_vector_store, error_search_results
+    ):
         """Are VectorStore errors surfaced (not swallowed)?"""
         mock_vector_store.search.return_value = error_search_results
 
         result = course_search_tool.execute(query="anything")
         assert result == "Search error: connection refused"
 
-    def test_execute_search_empty_results(self, course_search_tool, mock_vector_store, empty_search_results):
+    def test_execute_search_empty_results(
+        self, course_search_tool, mock_vector_store, empty_search_results
+    ):
         """Empty results handled gracefully?"""
         mock_vector_store.search.return_value = empty_search_results
 
         result = course_search_tool.execute(query="nonexistent topic")
         assert "No relevant content found" in result
 
-    def test_execute_empty_with_course_filter(self, course_search_tool, mock_vector_store, empty_search_results):
+    def test_execute_empty_with_course_filter(
+        self, course_search_tool, mock_vector_store, empty_search_results
+    ):
         """Filter info included in empty-result messages?"""
         mock_vector_store.search.return_value = empty_search_results
 
         result = course_search_tool.execute(query="topic", course_name="Advanced AI")
         assert "in course 'Advanced AI'" in result
 
-    def test_execute_empty_with_lesson_filter(self, course_search_tool, mock_vector_store, empty_search_results):
+    def test_execute_empty_with_lesson_filter(
+        self, course_search_tool, mock_vector_store, empty_search_results
+    ):
         """Lesson filter in messages?"""
         mock_vector_store.search.return_value = empty_search_results
 
         result = course_search_tool.execute(query="topic", lesson_number=5)
         assert "in lesson 5" in result
 
-    def test_execute_passes_filters_to_vector_store(self, course_search_tool, mock_vector_store):
+    def test_execute_passes_filters_to_vector_store(
+        self, course_search_tool, mock_vector_store
+    ):
         """Filters passed through correctly?"""
         course_search_tool.execute(query="q", course_name="MCP", lesson_number=3)
 
@@ -63,13 +73,17 @@ class TestCourseSearchToolExecute:
         assert "Machine learning is a subset" in result
         assert "Neural networks" in result
 
-    def test_format_results_populates_sources(self, course_search_tool, sample_search_results):
+    def test_format_results_populates_sources(
+        self, course_search_tool, sample_search_results
+    ):
         """last_sources tracked for UI?"""
         course_search_tool._format_results(sample_search_results)
 
         assert len(course_search_tool.last_sources) == 2
         assert course_search_tool.last_sources[0]["text"] == "Intro to ML - Lesson 1"
-        assert course_search_tool.last_sources[0]["link"] == "https://example.com/lesson/1"
+        assert (
+            course_search_tool.last_sources[0]["link"] == "https://example.com/lesson/1"
+        )
 
     def test_vector_store_exception_propagates(self, mock_vector_store):
         """If VectorStore raises (bypassing its own catch), does it crash the tool?"""
@@ -82,7 +96,9 @@ class TestCourseSearchToolExecute:
 
 class TestToolManager:
 
-    def test_tool_manager_execute_dispatches(self, tool_manager_with_search, mock_vector_store):
+    def test_tool_manager_execute_dispatches(
+        self, tool_manager_with_search, mock_vector_store
+    ):
         """ToolManager routing works?"""
         result = tool_manager_with_search.execute_tool(
             "search_course_content", query="test query"
